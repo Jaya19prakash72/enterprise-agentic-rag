@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Enterprise Agentic RAG | Workspace</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans">
+
+  <!-- Top Navigation -->
+  <nav class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-10">
+    <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center font-bold text-white">AI</div>
+        <span class="font-semibold text-lg tracking-tight">Enterprise Agentic RAG</span>
+      </div>
+      <div class="flex items-center gap-6 text-sm font-medium">
+        <a href="/" class="text-indigo-400 border-b-2 border-indigo-400 pb-1">Workspace</a>
+        <a href="/architecture.html" class="text-slate-400 hover:text-white transition">Architecture &amp; Schema</a>
+        <a href="/docs" target="_blank" class="text-slate-400 hover:text-white transition">API Docs ↗</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+    <!-- Left Sidebar: PDF Ingestion & Sample Prompts -->
+    <aside class="space-y-6">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+        <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-400 mb-3">1. Knowledge Base (PDF)</h2>
+        <p class="text-xs text-slate-400 mb-4">Upload an enterprise PDF to index chunks into Qdrant for hybrid vector + BM25 search.</p>
+        <form id="uploadForm" class="space-y-3">
+          <input type="file" id="pdfFile" accept=".pdf" required
+            class="block w-full text-xs text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-600 file:text-white hover:file:bg-indigo-500 cursor-pointer bg-slate-950 border border-slate-800 rounded-lg p-1.5" />
+          <button type="submit" id="uploadBtn"
+            class="w-full py-2 px-4 bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium rounded-lg transition">
+            Upload &amp; Index PDF
+          </button>
+        </form>
+        <div id="uploadStatus" class="mt-3 text-xs hidden rounded-lg p-2.5"></div>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+        <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-400 mb-3">2. Quick Test Queries</h2>
+        <div class="space-y-2 text-xs">
+          <button onclick="usePrompt('What was the Q2-2026 revenue in APAC?')"
+            class="w-full text-left p-2.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 transition">
+            <span class="text-emerald-400 font-semibold">[SQL Route]</span> What was the Q2-2026 revenue in APAC?
+          </button>
+          <button onclick="usePrompt('Which region had the highest revenue in Q2-2026?')"
+            class="w-full text-left p-2.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 transition">
+            <span class="text-emerald-400 font-semibold">[SQL Route]</span> Which region had the highest revenue in Q2-2026?
+          </button>
+          <button onclick="usePrompt('Summarize the key points from the uploaded PDF document.')"
+            class="w-full text-left p-2.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 transition">
+            <span class="text-indigo-400 font-semibold">[Vector RAG]</span> Summarize key points from uploaded PDF
+          </button>
+          <button onclick="usePrompt('What is the weather forecast for tomorrow?')"
+            class="w-full text-left p-2.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 transition">
+            <span class="text-amber-400 font-semibold">[Guardrail]</span> What is the weather forecast for tomorrow?
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Right Area: Multi-Agent Chat -->
+    <section class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl flex flex-col h-[75vh]">
+      <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between">
+        <div>
+          <h1 class="font-semibold text-base">Multi-Agent Query Console</h1>
+          <p class="text-xs text-slate-400">LangGraph Router &bull; Hybrid Search + Re-ranking &bull; Citation Guardrails</p>
+        </div>
+        <span id="healthBadge" class="text-xs px-2.5 py-1 rounded-full bg-slate-800 text-slate-400">Checking API...</span>
+      </div>
+
+      <!-- Messages Container -->
+      <div id="chatBox" class="flex-1 overflow-y-auto p-5 space-y-4">
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 text-sm text-slate-300">
+          Welcome! Ask a financial metric question (routed to <strong>SQLite</strong>), ask about your uploaded PDF (routed to <strong>Qdrant Hybrid Search</strong>), or test an off-topic question to verify the <strong>Out-of-Scope Guardrail</strong>.
+        </div>
+      </div>
+
+      <!-- Input Form -->
+      <form id="chatForm" class="p-4 border-t border-slate-800 flex gap-3">
+        <input type="text" id="questionInput" placeholder="Ask a question across your SQL database or PDFs..." required
+          class="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500" />
+        <button type="submit" id="sendBtn"
+          class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium rounded-xl transition">
+          Send
+        </button>
+      </form>
+    </section>
+
+  </main>
+
+  <script>
+    const chatBox = document.getElementById('chatBox');
+    const chatForm = document.getElementById('chatForm');
+    const questionInput = document.getElementById('questionInput');
+    const sendBtn = document.getElementById('sendBtn');
+
+    // Check API health on load
+    fetch('/health')
+      .then(r => r.json())
+      .then(data => {
+        const badge = document.getElementById('healthBadge');
+        badge.textContent = data.status === 'healthy' ? '● System Online' : '● Offline';
+        badge.className = 'text-xs px-2.5 py-1 rounded-full bg-emerald-950 text-emerald-400 border border-emerald-800';
+      })
+      .catch(() => {
+        document.getElementById('healthBadge').textContent = '● Connection Error';
+      });
+
+    function usePrompt(text) {
+      questionInput.value = text;
+      questionInput.focus();
+    }
+
+    // Handle PDF Upload
+    document.getElementById('uploadForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fileInput = document.getElementById('pdfFile');
+      const statusBox = document.getElementById('uploadStatus');
+      const uploadBtn = document.getElementById('uploadBtn');
+      if (!fileInput.files.length) return;
+
+      const formData = new FormData();
+      formData.append('file', fileInput.files[0]);
+
+      uploadBtn.disabled = true;
+      uploadBtn.textContent = 'Indexing...';
+      statusBox.className = 'mt-3 text-xs rounded-lg p-2.5 bg-slate-800 text-slate-300';
+      statusBox.textContent = 'Chunking & embedding PDF into Qdrant...';
+      statusBox.classList.remove('hidden');
+
+      try {
+        const res = await fetch('/ingest', { method: 'POST', body: formData });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Upload failed');
+        statusBox.className = 'mt-3 text-xs rounded-lg p-2.5 bg-emerald-950 text-emerald-300 border border-emerald-800';
+        statusBox.textContent = `Indexed "${data.filename}" (${data.chunks_indexed} chunks).`;
+      } catch (err) {
+        statusBox.className = 'mt-3 text-xs rounded-lg p-2.5 bg-rose-950 text-rose-300 border border-rose-800';
+        statusBox.textContent = `Error: ${err.message}`;
+      } finally {
+        uploadBtn.disabled = false;
+        uploadBtn.textContent = 'Upload & Index PDF';
+      }
+    });
+
+    // Handle Chat Submit
+    chatForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const question = questionInput.value.trim();
+      if (!question) return;
+
+      // Append user bubble
+      chatBox.innerHTML += `
+        <div class="flex justify-end">
+          <div class="bg-indigo-600 text-white rounded-2xl rounded-tr-sm px-4 py-2.5 text-sm max-w-[80%]">
+            ${escapeHtml(question)}
+          </div>
+        </div>`;
+      questionInput.value = '';
+      sendBtn.disabled = true;
+
+      const loadingId = 'loading-' + Date.now();
+      chatBox.innerHTML += `
+        <div id="${loadingId}" class="bg-slate-950 border border-slate-800 rounded-xl p-4 text-xs text-slate-400">
+          Routing query via LangGraph agent...
+        </div>`;
+      chatBox.scrollTop = chatBox.scrollHeight;
+
+      try {
+        const res = await fetch('/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question })
+        });
+        const data = await res.json();
+        document.getElementById(loadingId).remove();
+
+        const routeColors = {
+          sql_query: 'bg-emerald-950 text-emerald-300 border-emerald-800',
+          vector_search: 'bg-indigo-950 text-indigo-300 border-indigo-800',
+          out_of_scope: 'bg-amber-950 text-amber-300 border-amber-800'
+        };
+        const badgeStyle = routeColors[data.route_used] || 'bg-slate-800 text-slate-300 border-slate-700';
+        const groundBadge = data.is_grounded
+          ? '<span class="text-xs px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-800">✓ Grounded</span>'
+          : '<span class="text-xs px-2 py-0.5 rounded bg-amber-950 text-amber-400 border border-amber-800">Unverified / Out-of-Scope</span>';
+
+        const citationsHtml = (data.citations && data.citations.length)
+          ? `<div class="mt-3 pt-2.5 border-t border-slate-800 flex flex-wrap gap-1.5 items-center">
+               <span class="text-xs text-slate-400">Sources:</span>
+               ${data.citations.map(c => `<span class="text-xs px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300">${escapeHtml(c)}</span>`).join('')}
+             </div>`
+          : '';
+
+        chatBox.innerHTML += `
+          <div class="bg-slate-950 border border-slate-800 rounded-2xl rounded-tl-sm p-4 space-y-2.5 max-w-[90%]">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-mono px-2 py-0.5 rounded border ${badgeStyle}">Route: ${escapeHtml(data.route_used)}</span>
+              ${groundBadge}
+            </div>
+            <p class="text-sm text-slate-100 leading-relaxed whitespace-pre-line">${escapeHtml(data.answer)}</p>
+            ${citationsHtml}
+          </div>`;
+      } catch (err) {
+        document.getElementById(loadingId).textContent = 'Error connecting to backend.';
+      } finally {
+        sendBtn.disabled = false;
+        chatBox.scrollTop = chatBox.scrollHeight;
+      }
+    });
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+  </script>
+</body>
+</html>

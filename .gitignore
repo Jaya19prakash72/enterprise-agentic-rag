@@ -1,0 +1,27 @@
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Python cache & bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Environment variables & secrets (CRITICAL: keeps your API key off GitHub)
+.env
+.env.local
+
+# Local vector storage, SQLite databases, and uploaded PDFs
+qdrant_storage/
+data/uploads/
+*.db
+*.sqlite
+*.sqlite3
+
+# IDE & OS temporary files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

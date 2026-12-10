@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Enterprise Agentic RAG | Architecture</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans">
+
+  <!-- Top Navigation -->
+  <nav class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-10">
+    <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center font-bold text-white">AI</div>
+        <span class="font-semibold text-lg tracking-tight">Enterprise Agentic RAG</span>
+      </div>
+      <div class="flex items-center gap-6 text-sm font-medium">
+        <a href="/" class="text-slate-400 hover:text-white transition">Workspace</a>
+        <a href="/architecture.html" class="text-indigo-400 border-b-2 border-indigo-400 pb-1">Architecture &amp; Schema</a>
+        <a href="/docs" target="_blank" class="text-slate-400 hover:text-white transition">API Docs ↗</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="max-w-5xl w-full mx-auto px-4 py-8 space-y-8">
+    <div>
+      <h1 class="text-2xl font-bold tracking-tight">System Architecture &amp; Guardrails</h1>
+      <p class="text-sm text-slate-400 mt-1">How incoming queries are routed, retrieved, re-ranked, and verified before returning a response.</p>
+    </div>
+
+    <!-- Pipeline Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-2">
+        <span class="text-xs font-mono px-2 py-0.5 rounded bg-indigo-950 text-indigo-300 border border-indigo-800">Step 1: LangGraph Router</span>
+        <h2 class="font-semibold text-base">Intent Classification</h2>
+        <p class="text-xs text-slate-400 leading-relaxed">Uses structured Pydantic output to classify every query into <code>vector_search</code>, <code>sql_query</code>, or <code>out_of_scope</code> before touching any data source.</p>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-2">
+        <span class="text-xs font-mono px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-800">Step 2: Hybrid Retrieval</span>
+        <h2 class="font-semibold text-base">Dense + BM25 + Re-ranker</h2>
+        <p class="text-xs text-slate-400 leading-relaxed">Fuses Qdrant semantic embeddings (<code>gemini-embedding-001</code>) with sparse <code>BM25Okapi</code> keyword scores via Reciprocal Rank Fusion, then re-ranks the top passages.</p>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-2">
+        <span class="text-xs font-mono px-2 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-800">Step 3: Guardrails</span>
+        <h2 class="font-semibold text-base">Read-Only SQL &amp; Citations</h2>
+        <p class="text-xs text-slate-400 leading-relaxed">Blocks non-<code>SELECT</code> SQL statements and enforces structured source citations plus <code>is_grounded</code> checks to prevent hallucinations.</p>
+      </div>
+    </div>
+
+    <!-- Sample SQL Schema Reference -->
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
+      <h2 class="font-semibold text-lg">Available Structured SQL Table (<code>company_sales.db</code>)</h2>
+      <p class="text-xs text-slate-400">You can query these fields directly in natural language on the Workspace page:</p>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs border-collapse">
+          <thead>
+            <tr class="border-b border-slate-800 text-slate-400">
+              <th class="py-2.5 px-3">Column</th>
+              <th class="py-2.5 px-3">Type</th>
+              <th class="py-2.5 px-3">Sample Values</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-800 text-slate-300 font-mono">
+            <tr><td class="py-2.5 px-3 text-indigo-400">quarter</td><td class="py-2.5 px-3">TEXT</td><td class="py-2.5 px-3">'Q1-2026', 'Q2-2026'</td></tr>
+            <tr><td class="py-2.5 px-3 text-indigo-400">region</td><td class="py-2.5 px-3">TEXT</td><td class="py-2.5 px-3">'APAC', 'EMEA', 'NA'</td></tr>
+            <tr><td class="py-2.5 px-3 text-indigo-400">product</td><td class="py-2.5 px-3">TEXT</td><td class="py-2.5 px-3">'AI Cloud Suite', 'Data Mesh Core'</td></tr>
+            <tr><td class="py-2.5 px-3 text-indigo-400">revenue_usd</td><td class="py-2.5 px-3">REAL</td><td class="py-2.5 px-3">1450000.0, 1780000.0, 2100000.0</td></tr>
+            <tr><td class="py-2.5 px-3 text-indigo-400">yoy_growth_pct</td><td class="py-2.5 px-3">REAL</td><td class="py-2.5 px-3">18.4, 22.7, 15.2</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+</body>
+</html>
